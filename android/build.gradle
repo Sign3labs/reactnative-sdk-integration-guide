@@ -1,0 +1,55 @@
+buildscript {
+    ext {
+        buildToolsVersion = "37.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 37
+        targetSdkVersion = 36
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.2.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+/**
+ * Sign3 credentials for the example app. Resolution order: example/.env (git-ignored),
+ * Gradle properties (~/.gradle/gradle.properties or -P), environment variables.
+ */
+def sign3Env = new Properties()
+def sign3EnvFile = rootProject.file("../.env")
+if (sign3EnvFile.exists()) {
+    sign3EnvFile.withInputStream { sign3Env.load(it) }
+}
+ext.sign3Prop = { String key ->
+    def value = sign3Env.getProperty(key)
+    if (value == null || value.isEmpty()) value = rootProject.findProperty(key)
+    if (value == null || value.toString().isEmpty()) value = System.getenv(key)
+    return value == null ? "" : value.toString()
+}
+
+// Android SDK flavor for the library module (normal | lite), see react-native-intelligence-sign3/android/build.gradle.
+// A Gradle property (-Psign3SdkFlavor=lite) wins over example/.env so CI can build both flavors.
+ext.sign3SdkFlavor = rootProject.findProperty("sign3SdkFlavor") ?: (sign3Prop("SIGN3_SDK_FLAVOR") ?: "normal")
+
+// Note: the React Native root plugin may evaluate :app early, so the helpers above are defined before it.
+apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        // Sign3 private Maven repository hosting the Android SDK (com.sign3.intelligence:*).
+        maven {
+            url "https://sign3.jfrog.io/artifactory/intelligence-generic-local/"
+            credentials {
+                username = sign3Prop("SIGN3_JFROG_USER")
+                password = sign3Prop("SIGN3_JFROG_PASSWORD")
+            }
+        }
+    }
+}
