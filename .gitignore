@@ -11,3 +11,5 @@ android/.kotlin/
 *.tgz
 ios/Podfile.lock
 ios/*.xcworkspace
+
+android/app/.cxx/

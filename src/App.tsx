@@ -16,13 +16,6 @@ import {
   type IntelligenceResponse,
 } from 'react-native-intelligence-sign3';
 
-/**
- * Minimal SDK integration screen.
- *
- * There is deliberately no product UI here: one CTA calls getIntelligence() and the full response
- * is printed to the device log under the `SDKIntegration` tag. This mirrors the native TestSdk app's
- * purpose (verify the dependency, init and one intelligence call), not the XYZ Bank demo.
- */
 const TAG = 'SDKIntegration';
 
 function describe(e: unknown): string {
@@ -42,36 +35,66 @@ function logBlock(label: string, text: string) {
   lines.forEach((line) => console.log(`[${TAG}] ${line}`));
 }
 
-function summary(result: IntelligenceResponse): string {
-  const lines = [
-    ['requestId', result.requestId],
-    ['sessionId', result.sessionId],
-    ['deviceId', result.deviceId],
-    ['newDevice', result.newDevice],
-    ['deviceRiskScore', result.deviceRiskScore],
-    ['sessionRiskScore', result.sessionRiskScore],
-    ['rooted', result.rooted],
-    ['emulator', result.emulator],
-    ['vpn', result.vpn],
-    ['proxy', result.proxy],
-    ['cloned', result.cloned],
-    ['geoSpoofed', result.geoSpoofed],
-    ['hooking', result.hooking],
-    ['appTampering', result.appTampering],
-    ['mirroredScreen', result.mirroredScreen],
-    ['remoteAppProviders', result.remoteAppProviders],
-    ['remoteAppProvidersCount', result.remoteAppProvidersCount],
-    ['factoryReset', result.factoryReset],
-    ['genuineInstall', result.genuineInstall],
-    ['ip', result.ip],
-    ['clientUserIds', result.clientUserIds?.join(', ')],
+function text(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '[]';
+  return String(value);
+}
+
+function resultRows(result: IntelligenceResponse): Array<[string, string]> {
+  const meta = (result.deviceMeta ?? {}) as Record<string, unknown>;
+  const ip = (result.ipDetails ?? {}) as Record<string, unknown>;
+  const sim = (result.simInfo ?? {}) as Record<string, unknown>;
+  const ipDetails = [ip.country, ip.city, `fraudScore=${ip.fraudScore ?? 0}`]
+    .filter(Boolean)
+    .join(', ');
+  const device = [
+    meta.brand,
+    meta.model,
+    meta.androidVersion
+      ? `Android ${meta.androidVersion}`
+      : meta.iOSVersion
+        ? `iOS ${meta.iOSVersion}`
+        : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  return [
+    ['requestId', text(result.requestId)],
+    ['sessionId', text(result.sessionId)],
+    ['deviceId', text(result.deviceId)],
+    ['newDevice', text(result.newDevice)],
+    ['deviceRiskScore', Number(result.deviceRiskScore ?? 0).toFixed(1)],
+    ['sessionRiskScore', Number(result.sessionRiskScore ?? 0).toFixed(1)],
+    ['rooted', text(result.rooted)],
+    ['emulator', text(result.emulator)],
+    ['vpn', text(result.vpn)],
+    ['proxy', text(result.proxy)],
+    ['cloned', text(result.cloned)],
+    ['geoSpoofed', text(result.geoSpoofed)],
+    ['hooking', text(result.hooking)],
+    ['appTampering', text(result.appTampering)],
+    ['mirroredScreen', text(result.mirroredScreen)],
+    [
+      'remoteAppProviders',
+      `${text(result.remoteAppProviders)} (${result.remoteAppProvidersCount ?? 0})`,
+    ],
+    ['factoryReset', text(result.factoryReset)],
+    ['genuineInstall', text(result.genuineInstall)],
+    ['ip', text(result.ip)],
+    ['clientUserIds', Array.isArray(result.clientUserIds) ? `[${result.clientUserIds.join(', ')}]` : '[]'],
+    ['ipDetails', ipDetails || 'null'],
+    ['simInfo', `totalSimUsed=${sim.totalSimUsed ?? -1}`],
+    ['device', device || 'null'],
   ];
-  return lines.map(([key, value]) => `${String(key).padEnd(22)}: ${String(value)}`).join('\n');
 }
 
 export default function App() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [sessionId, setSessionId] = useState('');
+  const [captureId, setCaptureId] = useState('');
+  const [result, setResult] = useState<IntelligenceResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,6 +131,7 @@ export default function App() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setResult(null);
     const started = Date.now();
     log(`getIntelligence() start ${new Date(started).toISOString()}`);
 
@@ -116,14 +140,21 @@ export default function App() {
         entry: 'get_intelligence_cta',
         platform: Platform.OS,
       });
-      const captureId = await Sign3Intelligence.startAnalyzingBehaviour();
-      log(`captureId=${JSON.stringify(captureId)}`);
+      const capture = await Sign3Intelligence.startAnalyzingBehaviour();
+      setCaptureId(capture);
+      log(`captureId=${JSON.stringify(capture)}`);
 
       const response = await Sign3Intelligence.getIntelligence();
       const elapsed = Date.now() - started;
+      setResult(response);
 
       log(`getIntelligence() success in ${elapsed} ms`);
-      logBlock('summary', summary(response));
+      logBlock(
+        'summary',
+        resultRows(response)
+          .map(([key, value]) => `${key.padEnd(22)}: ${value}`)
+          .join('\n')
+      );
       logBlock('response', JSON.stringify(response, null, 2));
 
       await Sign3Intelligence.stopAnalyzingBehaviour();
@@ -141,23 +172,24 @@ export default function App() {
     }
   }, [busy]);
 
-  const statusText = busy
-    ? 'Requesting intelligence… check the logs.'
-    : ready === null
-      ? 'Initialising Sign3 SDK…'
-      : ready
-        ? 'Tap the button to fetch device intelligence.'
-        : 'SDK is not ready. Check the logs and credentials.';
-
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.title}>Sign3 Device Intelligence</Text>
-        <Text style={styles.mono}>
-          sessionId: {sessionId || 'not ready yet'}
+
+        <Text style={styles.monoLabel}>sessionId:</Text>
+        <Text selectable style={styles.monoValue}>
+          {sessionId || 'not ready yet'}
         </Text>
-        <Text style={styles.mono}>log tag: [{TAG}]</Text>
+
+        <Text style={[styles.monoLabel, styles.captureLabel]}>captureId:</Text>
+        <Text selectable style={styles.monoValue}>
+          {captureId || 'not captured yet'}
+        </Text>
 
         <Pressable
           testID="get-intelligence"
@@ -172,24 +204,28 @@ export default function App() {
           <Text style={styles.buttonText}>Get Intelligence</Text>
         </Pressable>
 
-        <View style={styles.statusRow}>
-          {busy ? <ActivityIndicator color="#1570EF" /> : null}
-          <Text style={[styles.status, busy && styles.statusBusy]}>
-            {statusText}
-          </Text>
-        </View>
+        {busy ? (
+          <ActivityIndicator style={styles.spinner} color="#5A54A4" />
+        ) : null}
 
         {error ? <Text style={styles.error}>Error: {error}</Text> : null}
 
-        <Text style={styles.hint}>
-          The full JSON response is printed to logcat / Xcode console under the{' '}
-          {TAG} tag. This screen has no bank UI on purpose — it is a library
-          integration test.
-        </Text>
-
-        <Text style={styles.hintMono}>
-          adb logcat -s ReactNativeJS:V | grep {TAG}
-        </Text>
+        {result ? (
+          <>
+            <Text style={styles.resultTitle}>Result</Text>
+            <View style={styles.resultList}>
+              {resultRows(result).map(([key, value]) => (
+                <View key={key} style={styles.row}>
+                  <Text style={styles.key}>{key}</Text>
+                  <Text style={styles.colon}>:</Text>
+                  <Text selectable style={styles.value}>
+                    {value}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -197,34 +233,44 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
-  content: { padding: 24, paddingTop: 40 },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 16,
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 26 : 56,
+    paddingBottom: 40,
   },
-  mono: {
+  title: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#111111',
+    marginBottom: 20,
+    letterSpacing: -0.3,
+  },
+  monoLabel: {
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
-    fontSize: 12,
-    color: '#4B5563',
-    marginBottom: 4,
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#222222',
+  },
+  captureLabel: { marginTop: 18 },
+  monoValue: {
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#333333',
   },
   button: {
-    height: 50,
-    borderRadius: 8,
-    backgroundColor: '#1570EF',
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#5A54A4',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
-    marginBottom: 16,
+    marginBottom: 8,
   },
-  buttonPressed: { opacity: 0.8 },
+  buttonPressed: { opacity: 0.82 },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
-  status: { fontSize: 14, color: '#374151', marginLeft: 8 },
-  statusBusy: { color: '#1570EF' },
+  buttonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  spinner: { marginTop: 12 },
   error: {
     marginTop: 14,
     padding: 12,
@@ -234,16 +280,38 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  hint: {
-    marginTop: 28,
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#6B7280',
+  resultTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#111111',
+    marginTop: 22,
+    marginBottom: 14,
   },
-  hintMono: {
-    marginTop: 12,
+  resultList: { width: '100%' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 2,
+  },
+  key: {
+    width: 160,
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: '#222222',
+  },
+  colon: {
+    width: 12,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: '#222222',
+  },
+  value: {
+    flex: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: '#333333',
   },
 });

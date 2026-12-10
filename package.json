@@ -12,7 +12,7 @@
   "dependencies": {
     "react": "19.3.0",
     "react-native": "0.88.0",
-    "react-native-intelligence-sign3": "https://sign3.jfrog.io/artifactory/intelligence-test-local/react-native-intelligence-sign3/0.0.100/react-native-intelligence-sign3-0.0.100.tgz"
+    "react-native-intelligence-sign3": "0.0.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
