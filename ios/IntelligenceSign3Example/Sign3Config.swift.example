@@ -1,0 +1,11 @@
+// Copy this file to Sign3Config.swift (git-ignored) and fill in the **iOS** Sign3 credentials.
+// iOS credentials are different from the Android client ID/secret.
+// `yarn example ios` generates this file from example/.env when SIGN3_IOS_CLIENT_ID/SECRET are set.
+import Sign3IntelligenceRN
+
+enum Sign3Config {
+  static let clientId = "<SIGN3_IOS_CLIENT_ID>"
+  static let clientSecret = "<SIGN3_IOS_CLIENT_SECRET>"
+  // .dev, .staging or .prod
+  static let environment: Sign3IntelligenceRN.Environment = .dev
+}
