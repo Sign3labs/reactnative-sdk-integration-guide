@@ -1,0 +1,3 @@
+; JFrog credentials for the private test tarball. Do not commit real values.
+//sign3.jfrog.io/artifactory/intelligence-test-local/:_auth=<base64(user:password)>
+always-auth=true
