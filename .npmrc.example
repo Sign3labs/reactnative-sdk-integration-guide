@@ -1,3 +1,4 @@
-; JFrog credentials for the private test tarball. Do not commit real values.
-//sign3.jfrog.io/artifactory/intelligence-test-local/:_auth=<base64(user:password)>
-always-auth=true
+; JFrog token for the private npm package. Do not commit real values.
+; Sign in at https://sign3.jfrog.io -> Edit Profile -> Identity Tokens -> Generate Identity Token,
+; or paste a token Sign3 gave you. Replace YOUR_JFROG_TOKEN below.
+//sign3.jfrog.io/artifactory/api/npm/javascript-test-local/:_authToken=YOUR_JFROG_TOKEN
