@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Required for SIM details and ongoing-call detection. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Optional for the Sign3 SDK: improves location-based signals (gpsLocation, geoSpoofed). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

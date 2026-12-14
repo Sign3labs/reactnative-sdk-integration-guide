@@ -7,6 +7,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.sign3.intelligence.reactnative.Sign3IntelligenceRN
+import com.sign3.public_classes.common.Options
 
 class MainApplication : Application(), ReactApplication {
 
@@ -24,14 +25,16 @@ class MainApplication : Application(), ReactApplication {
   override fun onCreate() {
     super.onCreate()
     // Must run here, before any Activity exists: the Sign3 SDK finishes initialising on the first
-    // Activity-created callback. Credentials come from example/.env via BuildConfig.
-    Sign3IntelligenceRN.initAsync(
-      this,
-      BuildConfig.SIGN3_CLIENT_ID,
-      BuildConfig.SIGN3_CLIENT_SECRET,
-      runCatching { Sign3IntelligenceRN.Environment.valueOf(BuildConfig.SIGN3_ENV) }
-        .getOrDefault(Sign3IntelligenceRN.Environment.DEV),
-    )
+    // Activity-created callback. Credentials come from .env via BuildConfig.
+    val options = Options.Builder()
+      .setClientId(BuildConfig.SIGN3_CLIENT_ID)
+      .setClientSecret(BuildConfig.SIGN3_CLIENT_SECRET)
+      .setEnvironment(
+        if (BuildConfig.SIGN3_ENV.equals("PROD", ignoreCase = true)) Options.ENV_PROD
+        else Options.ENV_DEV
+      )
+      .build()
+    Sign3IntelligenceRN.initAsync(this, options)
     loadReactNative(this)
   }
 }

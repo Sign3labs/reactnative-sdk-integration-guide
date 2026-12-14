@@ -1,4 +1,8 @@
-; JFrog token for the private npm package. Do not commit real values.
-; Sign in at https://sign3.jfrog.io -> Edit Profile -> Identity Tokens -> Generate Identity Token,
-; or paste a token Sign3 gave you. Replace YOUR_JFROG_TOKEN below.
-//sign3.jfrog.io/artifactory/api/npm/javascript-test-local/:_authToken=YOUR_JFROG_TOKEN
+; Sign3's private npm registry. Authenticate with the same JFrog username/password used for
+; the Android Maven repository. On a local machine run:
+;   npm login --registry=https://sign3.jfrog.io/artifactory/api/npm/javascript-rn-prod/ --auth-type=legacy
+; or generate the auth value for non-interactive use:
+;   printf '%s:%s' "$SIGN3_JFROG_USER" "$SIGN3_JFROG_PASSWORD" | base64
+; and replace YOUR_BASE64_JFROG_USER_PASSWORD below.
+registry=https://registry.npmjs.org/
+//sign3.jfrog.io/artifactory/api/npm/javascript-rn-prod/:_auth=YOUR_BASE64_JFROG_USER_PASSWORD
