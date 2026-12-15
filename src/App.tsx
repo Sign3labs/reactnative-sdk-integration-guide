@@ -242,10 +242,14 @@ export default function App() {
           {sessionId || 'not ready yet'}
         </Text>
 
-        <Text style={[styles.monoLabel, styles.captureLabel]}>captureId:</Text>
-        <Text selectable style={styles.monoValue}>
-          {captureId || 'not captured yet'}
-        </Text>
+        {Platform.OS !== 'ios' ? (
+          <>
+            <Text style={[styles.monoLabel, styles.captureLabel]}>captureId:</Text>
+            <Text selectable style={styles.monoValue}>
+              {captureId || 'not captured yet'}
+            </Text>
+          </>
+        ) : null}
 
         <Pressable
           testID="get-intelligence"

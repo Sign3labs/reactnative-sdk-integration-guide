@@ -1,3 +1,8 @@
-; JFrog credentials for the private test tarball. Do not commit real values.
-//sign3.jfrog.io/artifactory/intelligence-test-local/:_auth=<base64(user:password)>
-always-auth=true
+; Sign3's private npm registry. Authenticate with the same JFrog username/password used for
+; the Android Maven repository. On a local machine run:
+;   npm login --registry=https://sign3.jfrog.io/artifactory/api/npm/javascript-rn-prod/ --auth-type=legacy
+; or generate the auth value for non-interactive use:
+;   printf '%s:%s' "$SIGN3_JFROG_USER" "$SIGN3_JFROG_PASSWORD" | base64
+; and replace YOUR_BASE64_JFROG_USER_PASSWORD below.
+registry=https://registry.npmjs.org/
+//sign3.jfrog.io/artifactory/api/npm/javascript-rn-prod/:_auth=YOUR_BASE64_JFROG_USER_PASSWORD

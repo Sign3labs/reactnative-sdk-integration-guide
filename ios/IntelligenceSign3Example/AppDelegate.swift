@@ -1,3 +1,4 @@
+import Sign3Intelligence
 import Sign3IntelligenceRN
 import UIKit
 
@@ -9,13 +10,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
     // Initialise the Sign3 SDK before React Native starts (SceneDelegate starts it later).
     // Credentials live in Sign3Config.swift (git-ignored, copied from Sign3Config.swift.example).
-    Sign3IntelligenceRN.initAsync(
-      clientId: Sign3Config.clientId,
-      clientSecret: Sign3Config.clientSecret,
-      environment: Sign3Config.environment,
-      sslPinning: false,
-      baseUrl: nil
-    ) { ready in
+    let options = Options.OptionBuilder()
+      .setClientId(Sign3Config.clientId)
+      .setClientSecret(Sign3Config.clientSecret)
+      .setEnvironment(Sign3Config.environment)
+      .build()
+    Sign3IntelligenceRN.initAsync(options: options) { ready in
       print("Sign3IntelligenceRN example: init ready=\(ready)")
     }
     return true
